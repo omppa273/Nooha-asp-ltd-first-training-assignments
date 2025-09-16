@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weather Explorer</title>
+  <style>
+ 
+    * { box-sizing: border-box; margin:0; padding:0; }
+    body {
+      font-family: sans-serif;
+      background: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e')
+                  center/cover no-repeat;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+   
+    .weather-app {
+      background: rgba(30, 40, 50, 0.8);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      color: #eee;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      color: #ff9f1c;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 0.9em;
+      margin-bottom: 20px;
+      color: #ccc;
+    }
+
+    .search {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .search input {
+      flex: 1;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 20px;
+      outline: none;
+    }
+    .search button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 20px;
+      background: #ff9f1c;
+      color: #fff;
+      cursor: pointer;
+    }
+    .search button:hover {
+      opacity: 0.9;
+    }
+
+    
+    .current-weather {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .current-weather img {
+      width: 60px;
+      height: 60px;
+    }
+    .current-weather .temp {
+      font-size: 2em;
+      margin: 8px 0;
+    }
+    .current-weather .desc {
+      text-transform: capitalize;
+      color: #ddd;
+    }
+
+ 
+    .forecast {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .day {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .day img {
+      width: 40px;
+      height: 40px;
+    }
+    .day .day-name {
+      font-size: 0.9em;
+      margin-bottom: 4px;
+      color: #ff9f1c;
+    }
+    .day .day-temp {
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="weather-app">
+    <h1>Weather Explorer</h1>
+    <div class="subtitle">Stay updated with the latest conditions</div>
+
+    <div class="search">
+      <input type="text" id="cityInput" placeholder="Enter city name..." />
+      <button id="searchBtn">Search</button>
+    </div>
+
+    <div id="results">
+    
+      <div class="current-weather" id="currentWeather"></div>
+
+     
+      <div class="forecast" id="forecast"></div>
+    </div>
+  </div>
+
+  <script>
+  const apiKey = '5b735e2505ccd1098497faaa8496e546'; //api key
+
+  document.getElementById('searchBtn').addEventListener('click', () => {
+    const city = document.getElementById('cityInput').value.trim();
+    if (city) getWeather(city);
+  });
+
+  async function getWeather(city) {
+    try {
+      
+      const geoRes = await fetch(
+        `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(city)}&limit=1&appid=${apiKey}`
+      );
+      const geoData = await geoRes.json();
+      if (!geoData.length) throw 'City not found';
+
+      const { lat, lon, name } = geoData[0];
+
+    
+      const currentRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`
+      );
+      const currentData = await currentRes.json();
+
+     
+      const forecastRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric`
+      );
+      const forecastData = await forecastRes.json();
+
+     
+      showCurrent(name, currentData);
+      showForecast(forecastData.list);
+    } catch (err) {
+      alert('Error: ' + err);
+    }
+  }
+
+  function showCurrent(cityName, curr) {
+    const iconUrl = `https://openweathermap.org/img/wn/${curr.weather[0].icon}@2x.png`;
+    document.getElementById('currentWeather').innerHTML = `
+      <h2>${cityName}</h2>
+      <img src="${iconUrl}" alt="${curr.weather[0].description}" />
+      <div class="temp">${curr.main.temp.toFixed(1)}°C</div>
+      <div class="desc">${curr.weather[0].description}</div>
+    `;
+  }
+
+  function showForecast(list) {
+   
+    const dailyData = list.filter((_, i) => i % 8 === 0).slice(1, 5);
+
+    const forecastEl = document.getElementById('forecast');
+    forecastEl.innerHTML = '';
+
+    dailyData.forEach(dayData => {
+      const date = new Date(dayData.dt * 1000);
+      const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+      const icon = dayData.weather[0].icon;
+      const temp = dayData.main.temp.toFixed(0);
+//Here i used innerHtml rather than putting it into html itself
+      forecastEl.innerHTML += `
+        <div class="day">
+          <div class="day-name">${dayName}</div>
+          <img src="https://openweathermap.org/img/wn/${icon}.png" 
+               alt="${dayData.weather[0].description}">
+          <div class="day-temp">${temp}°C</div>
+        </div>
+      `;
+    });
+  }
+</script>
+
+</body>
+</html>
